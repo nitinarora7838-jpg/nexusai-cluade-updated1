@@ -45,7 +45,7 @@ None are needed just to browse the site. The contact form needs **at least one**
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server only, never expose it). Needed together with the URL above. | Optional (recommended) |
 | `RESEND_API_KEY` | Sends each contact-form lead to the team by email via Resend. | Optional (recommended) |
 | `RESEND_FROM_EMAIL` | Sender for those emails, e.g. `Nexus AI <hello@nexus-aisolution.com>`. Must be a domain verified in Resend. Defaults to `Nexus AI <onboarding@resend.dev>`. | Optional |
-| `CONTACT_TO_EMAIL` | Where lead emails go. Defaults to `ai@nexus-aisolution.com`. | Optional |
+| `CONTACT_TO_EMAIL` | Where lead emails go. Defaults to `info@nexus-aisolution.com`. | Optional |
 | `WHATSAPP_ACCESS_TOKEN` | Meta WhatsApp Cloud API token. Needed for any WhatsApp feature. | Optional (needed for WhatsApp) |
 | `WHATSAPP_PHONE_NUMBER_ID` | The WhatsApp Business phone number ID from Meta. | Optional (needed for WhatsApp) |
 | `WHATSAPP_APP_SECRET` | Meta app secret. The webhook rejects all incoming messages without it. | Optional (needed for the WhatsApp bot) |

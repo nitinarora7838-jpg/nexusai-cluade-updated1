@@ -3,7 +3,7 @@ import { contactSchema } from '@/lib/contact-schema';
 import { alertTeamOnWhatsApp, emailLead, saveLead } from '@/lib/leads';
 
 const FRIENDLY_ERROR =
-  'Sorry, we couldn’t send your message right now. Please try again in a minute, or email ai@nexus-aisolution.com.';
+  'Sorry, we couldn’t send your message right now. Please try again in a minute, or email info@nexus-aisolution.com.';
 
 export async function POST(req: NextRequest) {
   let body: unknown;

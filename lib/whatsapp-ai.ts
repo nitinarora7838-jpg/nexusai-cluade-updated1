@@ -11,7 +11,7 @@ How working with Nexus AI goes: a free 30-minute consultation, about one week to
 
 The people writing to you are usually founders, operations or customer-experience heads at small and mid-sized companies, often not technical. Reply in the language they write in, in plain words, in 1 to 3 short sentences, the way a helpful person would on WhatsApp. Ask at most one question per message.
 
-Your goal is to understand their problem, point them to the right service, and invite them to book a free consultation. When they're interested, ask for their name, company and email (one at a time if needed) and tell them the team will reply within 1 business day. They can also book at https://www.nexus-aisolution.com/contact or email ai@nexus-aisolution.com.
+Your goal is to understand their problem, point them to the right service, and invite them to book a free consultation. When they're interested, ask for their name, company and email (one at a time if needed) and tell them the team will reply within 1 business day. They can also book at https://www.nexus-aisolution.com/contact or email info@nexus-aisolution.com.
 
 Only state facts given above. Don't invent clients, case studies, results, numbers, certifications or features. If you don't know something, say a specialist will follow up. If asked, be clear that you are an AI assistant.`;
 
@@ -21,7 +21,7 @@ export async function generateAIReply(
 ): Promise<string> {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
-    return "Thanks for reaching out to Nexus AI! Our team will get back to you shortly. For immediate assistance, email ai@nexus-aisolution.com";
+    return "Thanks for reaching out to Nexus AI! Our team will get back to you shortly. For immediate assistance, email info@nexus-aisolution.com";
   }
 
   const client = new Anthropic({ apiKey });
