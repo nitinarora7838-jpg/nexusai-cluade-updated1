@@ -64,7 +64,10 @@ export async function emailLead(lead: Lead): Promise<StepResult> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) return 'skipped';
 
-  const to = process.env.CONTACT_TO_EMAIL || 'info@nexus-aisolution.com';
+  // Lead emails go to the Resend account's own address: while nexus-aisolution.com isn't a verified
+  // domain in Resend, its test sender (onboarding@resend.dev) can only deliver there. After verifying the
+  // domain, set RESEND_FROM_EMAIL and CONTACT_TO_EMAIL (e.g. info@nexus-aisolution.com) in Vercel.
+  const to = process.env.CONTACT_TO_EMAIL || 'ai@nexus-aisolution.com';
   const from = process.env.RESEND_FROM_EMAIL || 'Nexus AI <onboarding@resend.dev>';
   // Subjects are plain text; strip line breaks so they can't inject headers.
   const subject = `New enquiry: ${lead.name} (${lead.company}) – ${lead.interest}`.replace(/[\r\n]+/g, ' ');
