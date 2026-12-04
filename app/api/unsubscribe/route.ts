@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    await recordUnsubscribe(email, oneClick ? 'one-click' : 'page');
+    await recordUnsubscribe(email, oneClick ? 'one-click' : 'page', req.headers.get('user-agent'));
     return done('ok');
   } catch (err) {
     console.error('[unsubscribe] Failed to record unsubscribe:', err);
