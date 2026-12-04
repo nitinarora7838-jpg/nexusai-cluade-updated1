@@ -13,7 +13,8 @@ import { createHmac, timingSafeEqual } from 'crypto';
 
 
 function secret(): string | null {
-  const s = process.env.UNSUBSCRIBE_SECRET;
+  // Trim: a value pasted into the Vercel dashboard can pick up a stray space or line break.
+  const s = process.env.UNSUBSCRIBE_SECRET?.trim();
   return s && s.length >= 32 ? s : null;
 }
 
