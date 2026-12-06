@@ -36,7 +36,8 @@ const sections: { id: string; title: string; body: React.ReactNode }[] = [
         <li>
           <strong>Calls with our AI voice agent:</strong> when you call our demo line, the call is answered by an AI
           voice agent. We keep the call’s transcript and a summary of what was discussed, such as a meeting time you
-          asked for. The agent tells you at the start of the call that it is an AI.
+          asked for. Our ads and forms say that this line is answered by an AI, and the agent confirms it is an AI
+          if you ask.
         </li>
         <li>
           <strong>WhatsApp and email:</strong> the messages you send us and our replies.
