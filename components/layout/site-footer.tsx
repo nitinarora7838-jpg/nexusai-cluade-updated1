@@ -48,7 +48,12 @@ export function SiteFooter() {
         </div>
         <div className="mt-11 flex flex-col gap-2 border-t border-line pt-[22px] font-mono text-[0.76rem] text-muted sm:flex-row sm:justify-between">
           <p>© {year} Nexus AI. All rights reserved.</p>
-          <p>Made in India</p>
+          <p className="flex gap-4">
+            <Link href="/privacy" className="hover:text-fg">
+              Privacy
+            </Link>
+            <span>Made in India</span>
+          </p>
         </div>
       </div>
     </footer>
