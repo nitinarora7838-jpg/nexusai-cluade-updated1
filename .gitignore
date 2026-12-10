@@ -34,3 +34,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# outreach runtime data & exports (contains scraped lead PII)
+/outreach/data/
