@@ -1,4 +1,4 @@
-import { get, list, put } from '@vercel/blob';
+import { del, get, list, put } from '@vercel/blob';
 import { decodeEmailParam, normalizeEmail } from '@/lib/unsubscribe-token';
 
 export * from '@/lib/unsubscribe-token';
@@ -42,6 +42,14 @@ async function readRecord(pathname: string): Promise<{ source?: string; userAgen
   } catch {
     return null;
   }
+}
+
+export async function isUnsubscribed(email: string): Promise<boolean> {
+  return (await readRecord(pathFor(email))) !== null;
+}
+
+export async function removeUnsubscribe(email: string): Promise<void> {
+  await del(pathFor(email));
 }
 
 export async function listUnsubscribes(): Promise<UnsubscribeEntry[]> {

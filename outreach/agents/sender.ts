@@ -164,6 +164,11 @@ export async function runSenderAgent(opts: SendOptions): Promise<SendRunResult> 
       continue;
     }
 
+    if (lead.status === 'unsubscribed') {
+      await updateLead(lead.id, { status: 'qualified' });
+      lead.status = 'qualified';
+    }
+
     if (!isDraftDue(draft, lead, logsByLead, draftsById, opts.provider)) {
       skippedNotDue += 1;
       continue;
