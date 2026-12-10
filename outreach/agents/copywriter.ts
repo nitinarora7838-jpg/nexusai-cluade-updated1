@@ -1,6 +1,6 @@
 import { GoogleGenAI, Type } from '@google/genai';
-import { escapeHtml } from '../../lib/escape-html';
 import { getOutreachConfig, requireEnv } from '../config';
+import { renderEmailBodies } from '../email-template';
 import { NEXUS_INDUSTRIES, NEXUS_SERVICES } from '../icp';
 import { listDrafts, listLeads, updateLead, upsertDrafts } from '../store';
 import type { AccountTier, CityTier, NexusServiceSlug, OutreachDraft, OutreachLead } from '../types';
@@ -27,38 +27,6 @@ interface GeneratedStep {
   bodyText: string;
 }
 
-function renderEmailBodies(
-  bodyText: string,
-  unsubscribePageUrl: string,
-  senderName: string,
-): { text: string; html: string } {
-  const cleanBody = bodyText.trim();
-  const signature = `\n\nBest,\n${senderName}\nNexus AI | https://www.nexus-aisolution.com`;
-  const footerText = `\n\n---\nIf you'd prefer not to hear from us, unsubscribe here: ${unsubscribePageUrl}`;
-  const fullText = `${cleanBody}${signature}${footerText}`;
-
-  const paragraphs = cleanBody
-    .split(/\n{2,}/)
-    .map((p) => `<p style="margin:0 0 12px 0;line-height:1.55;">${escapeHtml(p).replace(/\n/g, '<br>')}</p>`)
-    .join('\n');
-
-  const safeSender = escapeHtml(senderName);
-  const safeUnsub = escapeHtml(unsubscribePageUrl);
-
-  const html = `<!doctype html>
-<html>
-<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;color:#111827;margin:0;padding:0;">
-${paragraphs}
-<p style="margin:16px 0 0 0;line-height:1.5;">Best,<br>${safeSender}<br><a href="https://www.nexus-aisolution.com" style="color:#2563eb;text-decoration:none;">Nexus AI</a></p>
-<p style="margin:24px 0 0 0;padding-top:12px;border-top:1px solid #e5e7eb;font-size:11px;color:#6b7280;">
-  Don't want these emails? <a href="${safeUnsub}" style="color:#6b7280;">Unsubscribe</a>.
-</p>
-</body>
-</html>`;
-
-  return { text: fullText, html };
-}
-
 async function generateSequenceWithGemini(lead: OutreachLead): Promise<GeneratedStep[]> {
   const cfg = getOutreachConfig();
   const apiKey = requireEnv(cfg.geminiApiKey, 'GEMINI_API_KEY');
@@ -77,14 +45,17 @@ async function generateSequenceWithGemini(lead: OutreachLead): Promise<Generated
         };
 
   const firstName = lead.first_name || lead.full_name?.split(' ')[0] || 'there';
-  const company = lead.company_name || 'your team';
+  const company = shortCompanyName(lead.company_name);
   const location = [lead.city, lead.country].filter(Boolean).join(', ') || 'your region';
   const isIndiaMarket = lead.city_tier === 'tier1' || lead.city_tier === 'tier2';
+  const isUsMarket = lead.city_tier === 'us';
   const marketGuidance = isIndiaMarket
     ? 'Market context: India. You may reference local channels like WhatsApp Business or multi-language support (English/Hindi/regional) where relevant.'
-    : 'Market context: US/Australia/International. Write crisp, natural native business English tailored to US or Australian businesses. Do NOT mention Hindi, Hinglish, or India-specific portals like 99acres/MagicBricks.';
+    : isUsMarket
+      ? 'Market context: United States. Write crisp, natural US business English. Focus on Website Voice Integration, AI Chatbots (website & SMS), AI Automation, or 24/7 inbound call answering. NEVER pitch unsolicited outbound cold AI calling (TCPA compliance), and do NOT mention WhatsApp, Hindi, or India-specific portals.'
+      : 'Market context: Australia/International. Write crisp, natural native business English tailored to local businesses. Do NOT mention Hindi, Hinglish, or India-specific portals like 99acres/MagicBricks.';
 
-  const prompt = `You are writing a 3-email cold B2B outreach sequence on behalf of Nitin Arora, founder of Nexus AI (https://www.nexus-aisolution.com).
+  const prompt = `You are writing a 3-email personal founder-to-founder outreach sequence from Nitin Arora, founder of Nexus AI (https://www.nexus-aisolution.com).
 
 PROSPECT:
 - First name: ${firstName}
@@ -102,14 +73,29 @@ ${service.proofPoints.map((p) => `  * ${p}`).join('\n')}
 - Typical industry pain points:
 ${industry.painPoints.map((p) => `  * ${p}`).join('\n')}
 
-STRICT RULES:
-1. Write 3 steps:
-   - Step 1 (delayDays: 0): 75–105 words max. Personalized hook referencing their role/company/city or industry workflow, 1 concrete way ${service.name} helps, and soft CTA offering a quick 15-min consultation or 2-week live pilot (${cfg.siteUrl}/contact).
-   - Step 2 (delayDays: 3): 45–70 words max. Quick bump offering to share a live sample recording/workflow demo tailored to ${industry.label}.
-   - Step 3 (delayDays: 7): 35–55 words max. Polite close-the-loop note.
-2. Plain, respectful founder-to-founder tone. NO buzzwords ("synergy", "revolutionary", "game-changer"), NO exclamation marks overload, NO fabricated case studies or client names, NO fake revenue promises ("2x your sales").
-3. Do NOT include a sign-off ("Best, Nitin") or unsubscribe footer — those are appended automatically.
-4. Subject lines must be 3–6 words, lowercase/sentence-case, non-spammy, no emojis.`;
+EXAMPLE OF NITIN'S EXACT VOICE & FRAMING (match this personal, concrete style):
+"""
+Hi Jim,
+
+Following up on the "what should we do about AI" question your clients ask. Rather than describe it, I can set up a white-label demo on one Proper Sky client's site (your pick), showing their visitors' questions answered and inquiries booked at any hour.
+
+You'd have something concrete to show clients before deciding whether to offer it.
+
+Would Wednesday or Thursday work for 15 minutes to walk through it?
+"""
+
+STRICT FORMAT & STYLE RULES:
+1. EVERY email MUST start with "Hi ${firstName}," on its own line followed by a blank line (\\n\\n). NEVER start a sentence on the same line after "Hi ${firstName},".
+2. NEVER write one giant block paragraph. Break EVERY email into 3 short, conversational paragraphs separated by blank lines (\\n\\n):
+   - Paragraph 1 (1-2 sentences): Specific, natural observation about ${company} or ${industry.label} in ${lead.city || 'their market'} — avoid robotic clichés like "Running a growing X brand often means..."
+   - Paragraph 2 (1-2 sentences): Concrete, low-pressure offer (e.g., setting up a quick working demo or 2-week live pilot tailored to ${company} so they can see/hear it firsthand before deciding anything).
+   - Paragraph 3 (1 short question): Simple human CTA like "Would Tuesday or Wednesday work for 15 minutes to walk through it?" Do NOT paste URLs inside the body (the email button handles the booking link).
+3. Step lengths:
+   - Step 1 (delayDays: 0): 65-95 words total across the 3 short paragraphs.
+   - Step 2 (delayDays: 3): 45-65 words total, short friendly follow-up offering to send a custom 2-minute prototype/recording for ${company}.
+   - Step 3 (delayDays: 7): 30-45 words total, polite close-the-loop note.
+4. No hype/buzzwords ("synergy", "revolutionary", "game-changer"), no fabricated case studies, no guaranteed revenue claims, no sign-off or unsubscribe text (appended automatically).
+5. Subject lines: 3-6 words, lowercase/sentence-case, natural, zero emojis.`;
 
   const modelCandidates = Array.from(
     new Set([
@@ -184,36 +170,53 @@ STRICT RULES:
   return parsed.steps.slice(0, 3).sort((a, b) => a.stepNumber - b.stepNumber);
 }
 
+function shortCompanyName(raw: string | null | undefined): string {
+  const clean = (raw || '').split('|')[0].split(' - ')[0].replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+  return clean || 'your company';
+}
+
 function buildTemplateSequence(lead: OutreachLead): GeneratedStep[] {
   const cfg = getOutreachConfig();
   const service = NEXUS_SERVICES[lead.matched_service];
-  const industryLabel = lead.industry !== 'other' ? NEXUS_INDUSTRIES[lead.industry].label : 'your team';
+  const industryLabel =
+    lead.industry !== 'other' ? NEXUS_INDUSTRIES[lead.industry].label.toLowerCase() : 'growing';
   const firstName = lead.first_name || lead.full_name?.split(' ')[0] || 'there';
-  const company = lead.company_name || 'your company';
-  const city = lead.city || lead.country || 'your market';
+  const company = shortCompanyName(lead.company_name);
+  const city = lead.city || lead.country || 'your region';
   const pain =
     lead.industry !== 'other'
       ? NEXUS_INDUSTRIES[lead.industry].painPoints[0]
       : 'inbound inquiries wait too long for a callback and manual follow-ups slow the team down';
 
+  const servicePitch =
+    lead.matched_service === 'voice-agents'
+      ? lead.city_tier === 'us'
+        ? 'answer inbound phone calls 24/7, handle missed inquiries after hours, and book appointments directly onto your calendar'
+        : 'answer and dial inbound leads within 60 seconds 24/7, qualify requirements, and book appointments directly onto your calendar'
+      : lead.matched_service === 'voice-chat'
+        ? 'let website visitors speak naturally in real time, get instant answers, and book consultations before bouncing'
+        : lead.matched_service === 'chatbots'
+          ? 'respond instantly across your website and messaging channels 24/7, qualify inquiries, and sync leads into your CRM'
+          : 'capture incoming leads from ads and forms, route them in seconds, and automate CRM updates and follow-ups';
+
   return [
     {
       stepNumber: 1,
       delayDays: 0,
-      subject: `quick question for ${company}`,
-      bodyText: `Hi ${firstName},\n\nLeading growth at ${company} in ${city}, you probably see how often ${pain.toLowerCase()}.\n\nAt Nexus AI, we build done-for-you ${service.name} (${service.landingUrl}) — ${service.proofPoints[0].toLowerCase()}, ${service.proofPoints[1].toLowerCase()}, and log every summary straight into your CRM.\n\nWe run a 2-week live pilot before you scale so you can verify real results first. Open to a quick 15-minute chat via ${cfg.siteUrl}/contact?`,
+      subject: `quick demo idea for ${company}`,
+      bodyText: `Hi ${firstName},\n\nI was looking at ${company} in ${city} — teams in ${industryLabel} often tell us ${pain.charAt(0).toLowerCase() + pain.slice(1)}.\n\nRather than just describe how we fix it, I can put together a quick live ${service.name} demo tailored to ${company} showing how it can ${servicePitch}. You would have something concrete to test before deciding whether to run a 2-week pilot.\n\nWould Tuesday or Wednesday work for 15 minutes to walk through it?`,
     },
     {
       stepNumber: 2,
       delayDays: 3,
-      subject: `demo for ${company}`,
-      bodyText: `Hi ${firstName},\n\nWanted to bump this briefly — happy to share a 2-minute sample ${service.name.toLowerCase()} recording/workflow tailored for ${industryLabel} teams in ${city} so you can judge the quality firsthand.\n\nShould I send a sample link over, or feel free to pick a slot at ${cfg.siteUrl}/contact.`,
+      subject: `sample ${service.name.toLowerCase()} demo for ${company}`,
+      bodyText: `Hi ${firstName},\n\nFollowing up briefly on my note — I can share a short 2-minute ${service.name.toLowerCase()} walkthrough built for ${industryLabel} teams in ${city} so you can test the flow firsthand.\n\nShould I send that sample link over?`,
     },
     {
       stepNumber: 3,
       delayDays: 7,
       subject: `closing the loop`,
-      bodyText: `Hi ${firstName},\n\nI know things move fast at ${company}, so I won't crowd your inbox. If automating inquiries or callbacks becomes a priority later this quarter, you can always reach us at ${service.landingUrl}.`,
+      bodyText: `Hi ${firstName},\n\nI know things move fast at ${company}, so I won't crowd your inbox.\n\nIf automating customer inquiries or callbacks becomes a priority later this quarter, feel free to reply anytime.`,
     },
   ];
 }
@@ -256,11 +259,18 @@ export async function runCopywriterAgent(opts: CopywriterOptions): Promise<Copyw
     const unsub = buildUnsubscribeUrls(lead.email);
     const savedDrafts: OutreachDraft[] = await upsertDrafts(
       steps.map((s, idx) => {
-        const rendered = renderEmailBodies(s.bodyText, unsub.pageUrl, cfg.fromName);
+        const stepNumber = s.stepNumber || idx + 1;
+        const rendered = renderEmailBodies({
+          lead,
+          stepNumber,
+          bodyText: s.bodyText,
+          unsubscribePageUrl: unsub.pageUrl,
+          cfg,
+        });
         return {
           lead_id: lead.id,
           campaign_key: opts.campaignKey,
-          step_number: s.stepNumber || idx + 1,
+          step_number: stepNumber,
           delay_days: typeof s.delayDays === 'number' ? s.delayDays : idx === 0 ? 0 : idx === 1 ? 3 : 7,
           subject: s.subject.trim(),
           body_text: rendered.text,
@@ -280,4 +290,42 @@ export async function runCopywriterAgent(opts: CopywriterOptions): Promise<Copyw
   }
 
   return { leadsProcessed, draftsCreated };
+}
+
+/** Re-renders existing pending/approved drafts using the latest centered HTML/text template. */
+export async function rerenderCampaignDrafts(campaignKey?: string): Promise<number> {
+  const cfg = getOutreachConfig();
+  const [leads, drafts] = await Promise.all([
+    listLeads(),
+    listDrafts({ campaignKey, approvalStatus: ['pending', 'approved'] }),
+  ]);
+  const leadsById = new Map(leads.map((l) => [l.id, l]));
+
+  const updates = [];
+  for (const d of drafts) {
+    const lead = leadsById.get(d.lead_id);
+    if (!lead) continue;
+    const unsub = buildUnsubscribeUrls(lead.email);
+    const rendered = renderEmailBodies({
+      lead,
+      stepNumber: d.step_number,
+      bodyText: d.body_text,
+      unsubscribePageUrl: unsub.pageUrl,
+      cfg,
+    });
+    updates.push({
+      lead_id: d.lead_id,
+      campaign_key: d.campaign_key,
+      step_number: d.step_number,
+      delay_days: d.delay_days,
+      subject: d.subject,
+      body_text: rendered.text,
+      body_html: rendered.html,
+      unsubscribe_url: unsub.pageUrl,
+      approval_status: d.approval_status,
+    });
+  }
+
+  const saved = await upsertDrafts(updates);
+  return saved.length;
 }

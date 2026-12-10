@@ -140,7 +140,7 @@ export const NEXUS_INDUSTRIES: Record<Exclude<NexusIndustryKey, 'other'>, Indust
       'Front desk misses patient calls during peak clinic hours and after-hours',
       'Manual appointment reminders and rescheduling create no-shows and staff overload',
     ],
-    apolloKeywords: ['hospital', 'clinic', 'healthcare', 'dental', 'diagnostics', 'medical center', 'wellness'],
+    apolloKeywords: ['hospital', 'clinic', 'healthcare', 'health care', 'dental', 'diagnostics', 'medical', 'wellness', 'assisted living', 'labs', 'behavior analysis', 'therapy'],
     defaultService: 'voice-agents',
   },
   education: {
@@ -160,7 +160,7 @@ export const NEXUS_INDUSTRIES: Record<Exclude<NexusIndustryKey, 'other'>, Indust
       'Qualifying high volumes of loan, mortgage, and insurance inquiries quickly strains outbound teams',
       'Due-date reminders and document collection create constant manual follow-up work',
     ],
-    apolloKeywords: ['financial services', 'insurance', 'fintech', 'lending', 'mortgage', 'wealth management'],
+    apolloKeywords: ['financial services', 'insurance', 'fintech', 'lending', 'mortgage', 'wealth management', 'capital', 'investment', 'agencies', 'unbank'],
     defaultService: 'voice-agents',
   },
   'ecommerce-d2c': {
@@ -170,7 +170,7 @@ export const NEXUS_INDUSTRIES: Record<Exclude<NexusIndustryKey, 'other'>, Indust
       'Support teams get flooded with repetitive order-status questions and abandoned carts',
       'Manual order confirmations and post-purchase follow-ups slow down small ops teams',
     ],
-    apolloKeywords: ['e-commerce', 'ecommerce', 'd2c', 'direct to consumer', 'retail', 'consumer goods', 'apparel'],
+    apolloKeywords: ['e-commerce', 'ecommerce', 'd2c', 'direct to consumer', 'retail', 'consumer goods', 'apparel', 'naturals', 'cannabis', 'marketing'],
     defaultService: 'chatbots',
   },
   logistics: {

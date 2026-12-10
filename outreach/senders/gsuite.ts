@@ -44,12 +44,6 @@ export class GSuiteSender implements EmailSenderAdapter {
       subject: payload.draft.subject,
       text: payload.draft.body_text,
       html: payload.draft.body_html,
-      headers: {
-        'List-Unsubscribe': `<${payload.oneClickUnsubscribeUrl}>`,
-        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-        'X-Nexus-Campaign': payload.draft.campaign_key,
-        'X-Nexus-Service': payload.lead.matched_service,
-      },
     });
 
     return {

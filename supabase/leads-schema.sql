@@ -19,3 +19,6 @@ create index if not exists idx_leads_created_at on public.leads (created_at desc
 -- That means the public (anon) key cannot read or write this table at all.
 -- Only the server, using SUPABASE_SERVICE_ROLE_KEY (which bypasses RLS), can insert leads.
 alter table public.leads enable row level security;
+
+grant usage on schema public to service_role;
+grant all on table public.leads to service_role;

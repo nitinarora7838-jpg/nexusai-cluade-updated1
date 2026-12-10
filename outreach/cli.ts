@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { runCopywriterAgent } from './agents/copywriter';
+import { rerenderCampaignDrafts, runCopywriterAgent } from './agents/copywriter';
 import { importLeadsFromCsv } from './agents/csv-importer';
 import { runProspectorAgent, syncApolloSavedContacts } from './agents/prospector';
 import { runQualifierAgent } from './agents/qualifier';
@@ -79,6 +79,9 @@ Commands:
 
   review             Inspect pending drafts, export markdown, or approve
                      --campaign <key>  --export  --approve-all
+
+  rerender           Re-render existing pending/approved drafts with current HTML template
+                     --campaign <key>
 
   send               Send approved emails (dry-run by default; pass --live to send)
                      --provider gsuite|brevo|apollo (default: gsuite)
@@ -247,6 +250,12 @@ async function main(): Promise<void> {
 
     case 'review': {
       await handleReview(flags);
+      break;
+    }
+
+    case 'rerender': {
+      const count = await rerenderCampaignDrafts(strFlag(flags, 'campaign'));
+      console.log(`Re-rendered ${count} draft(s) with updated centered template.`);
       break;
     }
 

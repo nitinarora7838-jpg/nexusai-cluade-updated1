@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { contactSchema } from '@/lib/contact-schema';
-import { alertTeamOnWhatsApp, emailLead, saveLead } from '@/lib/leads';
+import { alertTeamOnWhatsApp, emailLead, saveLead, sendVisitorConfirmation } from '@/lib/leads';
+
+export const runtime = 'nodejs';
 
 const FRIENDLY_ERROR =
   'Sorry, we couldn’t send your message right now. Please try again in a minute, or email info@nexus-aisolution.com.';
@@ -38,8 +40,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: FRIENDLY_ERROR }, { status: 500 });
   }
 
-  // 3. Optional WhatsApp alert to the team. Failures are logged, never shown to the visitor.
-  await alertTeamOnWhatsApp(lead);
+  // 3. Optional visitor confirmation & WhatsApp alert. Failures are logged, never shown to the visitor.
+  await Promise.all([sendVisitorConfirmation(lead), alertTeamOnWhatsApp(lead)]);
 
   return NextResponse.json({ success: true });
 }

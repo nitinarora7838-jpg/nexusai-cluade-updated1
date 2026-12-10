@@ -1,3 +1,4 @@
+import nodemailer from 'nodemailer';
 import type { ContactInput } from '@/lib/contact-schema';
 import { escapeHtml } from '@/lib/escape-html';
 import { getSupabaseAdmin, isSupabaseConfigured } from '@/lib/supabase-server';
@@ -59,24 +60,70 @@ function buildEmailHtml(lead: Lead): string {
     </div>`;
 }
 
-/** Email the lead to the team via Resend. Skips quietly when RESEND_API_KEY isn't set. */
+async function sendViaGSuiteSmtp(opts: {
+  to: string;
+  replyTo?: string;
+  subject: string;
+  html: string;
+  text: string;
+}): Promise<boolean> {
+  const user = process.env.GSUITE_USER?.trim();
+  const pass = process.env.GSUITE_APP_PASSWORD?.trim();
+  if (!user || !pass) return false;
+
+  const host = (process.env.GSUITE_SMTP_HOST || 'smtp.gmail.com').trim();
+  const port = Number(process.env.GSUITE_SMTP_PORT || '465');
+  const fromName = (process.env.OUTREACH_FROM_NAME || 'Nitin Arora | Nexus AI').trim();
+
+  const transporter = nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    auth: { user, pass },
+  });
+
+  await transporter.sendMail({
+    from: `${fromName} <${user}>`,
+    to: opts.to,
+    replyTo: opts.replyTo,
+    subject: opts.subject,
+    text: opts.text,
+    html: opts.html,
+  });
+  return true;
+}
+
+/**
+ * Email the lead to the team via Google Workspace SMTP (when configured) or Resend.
+ * Skips quietly when neither is configured.
+ */
 export async function emailLead(lead: Lead): Promise<StepResult> {
+  // Subjects are plain text; strip line breaks so they can't inject headers.
+  const subject = `New enquiry: ${lead.name} (${lead.company}) – ${lead.interest}`.replace(/[\r\n]+/g, ' ');
+  const html = buildEmailHtml(lead);
+  const text = `New consultation request from ${lead.name} (${lead.email}, ${lead.phone}) at ${lead.company} (${lead.companySize}) — Interested in: ${lead.interest}\n\n${lead.message}`;
+
+  const smtpTo = (process.env.CONTACT_TO_EMAIL || process.env.GSUITE_USER || '').trim();
+  if (smtpTo && process.env.GSUITE_USER && process.env.GSUITE_APP_PASSWORD) {
+    try {
+      const ok = await sendViaGSuiteSmtp({ to: smtpTo, replyTo: lead.email, subject, html, text });
+      if (ok) return 'done';
+    } catch (err) {
+      console.error('[contact] Failed to send team email via G Suite SMTP:', err);
+    }
+  }
+
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) return 'skipped';
 
-  // Lead emails go to the Resend account's own address: while nexus-aisolution.com isn't a verified
-  // domain in Resend, its test sender (onboarding@resend.dev) can only deliver there. After verifying the
-  // domain, set RESEND_FROM_EMAIL and CONTACT_TO_EMAIL (e.g. info@nexus-aisolution.com) in Vercel.
   const to = process.env.CONTACT_TO_EMAIL || 'ai@nexus-aisolution.com';
   const from = process.env.RESEND_FROM_EMAIL || 'Nexus AI <onboarding@resend.dev>';
-  // Subjects are plain text; strip line breaks so they can't inject headers.
-  const subject = `New enquiry: ${lead.name} (${lead.company}) – ${lead.interest}`.replace(/[\r\n]+/g, ' ');
 
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from, to: [to], reply_to: lead.email, subject, html: buildEmailHtml(lead) }),
+      body: JSON.stringify({ from, to: [to], reply_to: lead.email, subject, html }),
     });
     if (!res.ok) {
       const body = await res.text().catch(() => '');
@@ -87,6 +134,32 @@ export async function emailLead(lead: Lead): Promise<StepResult> {
   } catch (err) {
     console.error('[contact] Failed to send email via Resend:', err);
     return 'failed';
+  }
+}
+
+/** Send an instant confirmation email to the visitor who submitted /contact. Never throws. */
+export async function sendVisitorConfirmation(lead: Lead): Promise<void> {
+  if (!process.env.GSUITE_USER || !process.env.GSUITE_APP_PASSWORD) return;
+  const firstName = lead.name.trim().split(/\s+/)[0] || 'there';
+  const subject = 'We received your Nexus AI consultation request';
+  const text = `Hi ${firstName},\n\nThanks for reaching out to Nexus AI about ${lead.interest}.\n\nWe have received your details for ${lead.company} and Nitin or a member of our team will reply within 1 business day to schedule your 30-minute consultation.\n\nBest regards,\nNitin Arora\nFounder, Nexus AI\nhttps://www.nexus-aisolution.com`;
+  const html = `
+    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:560px;margin:0 auto;padding:20px;color:#111827;line-height:1.6;">
+      <p>Hi ${escapeHtml(firstName)},</p>
+      <p>Thanks for reaching out to <strong>Nexus AI</strong> about <strong>${escapeHtml(lead.interest)}</strong>.</p>
+      <p>We received your details for <strong>${escapeHtml(lead.company)}</strong>, and Nitin or our team will reply within 1 business day to confirm a time for your 30-minute consultation.</p>
+      <p style="margin-top:20px;">Best regards,<br><strong>Nitin Arora</strong><br>Founder, Nexus AI<br><a href="https://www.nexus-aisolution.com" style="color:#2563EB;text-decoration:none;">nexus-aisolution.com</a></p>
+    </div>`;
+  try {
+    await sendViaGSuiteSmtp({
+      to: lead.email,
+      replyTo: (process.env.CONTACT_TO_EMAIL || process.env.GSUITE_USER).trim(),
+      subject,
+      html,
+      text,
+    });
+  } catch (err) {
+    console.warn('[contact] Visitor confirmation email failed:', err);
   }
 }
 

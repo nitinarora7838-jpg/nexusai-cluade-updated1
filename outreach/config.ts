@@ -25,8 +25,10 @@ export interface OutreachConfig {
   geminiModel: string;
   unsubscribeSecret: string;
   fromName: string;
+  fromTitle: string;
   fromEmail: string;
   replyTo: string;
+  postalAddress: string;
   gsuiteHost: string;
   gsuitePort: number;
   gsuiteUser: string;
@@ -51,9 +53,14 @@ export function getOutreachConfig(): OutreachConfig {
     geminiApiKey: (process.env.GEMINI_API_KEY || '').trim(),
     geminiModel: (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim(),
     unsubscribeSecret: (process.env.UNSUBSCRIBE_SECRET || '').trim(),
-    fromName: (process.env.OUTREACH_FROM_NAME || 'Nitin Arora | Nexus AI').trim(),
+    fromName: (process.env.OUTREACH_FROM_NAME || 'Nitin Arora').trim(),
+    fromTitle: (process.env.OUTREACH_FROM_TITLE || 'Founder, Nexus AI').trim(),
     fromEmail,
     replyTo,
+    postalAddress: (
+      process.env.OUTREACH_POSTAL_ADDRESS ||
+      '14th Floor, Tower 5, Block B, Candor Techspace, Sector 62, Noida, UP 201309, India'
+    ).trim(),
     gsuiteHost: (process.env.GSUITE_SMTP_HOST || 'smtp.gmail.com').trim(),
     gsuitePort: Number(process.env.GSUITE_SMTP_PORT || '465'),
     gsuiteUser: (process.env.GSUITE_USER || '').trim(),

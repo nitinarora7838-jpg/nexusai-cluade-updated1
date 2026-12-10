@@ -8,7 +8,7 @@ const nextConfig = {
   eslint: { ignoreDuringBuilds: true },
   poweredByHeader: false,
   // @vercel/blob depends on undici, which webpack in Next 13.5 can't parse; load it from node_modules at runtime.
-  experimental: { serverComponentsExternalPackages: ['@vercel/blob', 'undici'] },
+  experimental: { serverComponentsExternalPackages: ['@vercel/blob', 'undici', 'nodemailer'] },
 
   // Old pages that no longer exist → the most relevant new page (permanent 308).
   async redirects() {

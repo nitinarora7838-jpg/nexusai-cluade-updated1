@@ -192,6 +192,7 @@ export async function updateLead(
     Pick<
       OutreachLead,
       | 'apollo_contact_id'
+      | 'industry'
       | 'city_tier'
       | 'account_tier'
       | 'fit_score'
