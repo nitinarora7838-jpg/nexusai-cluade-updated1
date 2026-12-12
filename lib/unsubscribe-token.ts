@@ -12,10 +12,23 @@ import { createHmac, timingSafeEqual } from 'crypto';
 
 
 
-function secret(): string | null {
+function clean(raw: string | undefined): string | null {
   // Trim: a value pasted into the Vercel dashboard can pick up a stray space or line break.
-  const s = process.env.UNSUBSCRIBE_SECRET?.trim();
+  const s = raw?.trim();
   return s && s.length >= 32 ? s : null;
+}
+
+function secret(): string | null {
+  return clean(process.env.UNSUBSCRIBE_SECRET);
+}
+
+/**
+ * Every secret a link or list key may have been made with: the current one, plus UNSUBSCRIBE_SECRET_PREVIOUS
+ * so links in emails sent before a secret change keep working. New links always use the current secret.
+ */
+function allSecrets(): string[] {
+  const list = [secret(), clean(process.env.UNSUBSCRIBE_SECRET_PREVIOUS)].filter((s): s is string => Boolean(s));
+  return Array.from(new Set(list));
 }
 
 export function isUnsubscribeConfigured(): boolean {
@@ -38,8 +51,7 @@ export function decodeEmailParam(e: string | null | undefined): string | null {
   }
 }
 
-function hmacHex(message: string): string | null {
-  const s = secret();
+function hmacHex(message: string, s: string | null = secret()): string | null {
   if (!s) return null;
   return createHmac('sha256', s).update(message).digest('hex');
 }
@@ -57,15 +69,18 @@ function safeEqual(a: string, b: string): boolean {
 }
 
 export function isValidToken(email: string, token: string | null | undefined): boolean {
-  const expected = tokenFor(email);
-  return Boolean(expected && token && safeEqual(expected, token.trim().toLowerCase()));
+  if (!token) return false;
+  const given = token.trim().toLowerCase();
+  const message = normalizeEmail(email);
+  return allSecrets().some((s) => safeEqual(createHmac('sha256', s).update(message).digest('hex').slice(0, 32), given));
 }
 
 /**
  * Bearer key for reading the list: HMAC(secret, "unsubscribe-list"), so the secret itself never travels.
  */
 export function isValidListKey(authHeader: string | null): boolean {
-  const expected = hmacHex('unsubscribe-list');
   const m = authHeader?.match(/^Bearer\s+(\S+)$/i);
-  return Boolean(expected && m && safeEqual(expected, m[1].toLowerCase()));
+  if (!m) return false;
+  const given = m[1].toLowerCase();
+  return allSecrets().some((s) => safeEqual(hmacHex('unsubscribe-list', s) as string, given));
 }
