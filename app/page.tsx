@@ -24,7 +24,7 @@ const organizationJsonLd = {
   logo: `${siteConfig.url}/favicon.svg`,
   description: siteConfig.description,
   email: siteConfig.email,
-  sameAs: socialLinks.map((s) => s.href),
+  sameAs: socialLinks.flatMap((s) => (s.href ? [s.href] : [])),
   contactPoint: {
     '@type': 'ContactPoint',
     contactType: 'sales',
