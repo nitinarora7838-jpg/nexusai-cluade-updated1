@@ -20,5 +20,17 @@ export const mainNav = [
   { label: 'FAQ', href: '/#faq' },
 ] as const;
 
+export type SocialNetwork = 'facebook' | 'instagram' | 'x' | 'linkedin';
+
+/**
+ * Official Nexus AI social profiles. Shown as icons in the footer and listed as `sameAs`
+ * in the Organization JSON-LD. Add X and LinkedIn here once their profile URLs are known,
+ * e.g. { network: 'x', label: 'X (Twitter)', href: 'https://x.com/...' } — the icons are ready.
+ */
+export const socialLinks: readonly { network: SocialNetwork; label: string; href: string }[] = [
+  { network: 'facebook', label: 'Facebook', href: 'https://www.facebook.com/profile.php?id=61596924615839' },
+  { network: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/nexusaisolution/' },
+];
+
 export const ctaLabel = 'Book a free consultation';
 export const ctaHref = '/contact';

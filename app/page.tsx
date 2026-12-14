@@ -14,7 +14,7 @@ import { JsonLd } from '@/components/json-ld';
 import { Section, SectionHeading } from '@/components/section';
 import { homeFaqs } from '@/lib/faqs';
 import { isExternalHref, services } from '@/lib/services';
-import { siteConfig } from '@/lib/site';
+import { siteConfig, socialLinks } from '@/lib/site';
 
 const organizationJsonLd = {
   '@context': 'https://schema.org',
@@ -24,6 +24,7 @@ const organizationJsonLd = {
   logo: `${siteConfig.url}/favicon.svg`,
   description: siteConfig.description,
   email: siteConfig.email,
+  sameAs: socialLinks.map((s) => s.href),
   contactPoint: {
     '@type': 'ContactPoint',
     contactType: 'sales',

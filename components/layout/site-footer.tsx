@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Logo } from '@/components/layout/logo';
+import { SocialLinks } from '@/components/layout/social-links';
 import { services } from '@/lib/services';
 import { ctaHref, ctaLabel, siteConfig } from '@/lib/site';
 
@@ -15,6 +16,7 @@ export function SiteFooter() {
           <div>
             <Logo />
             <p className="mt-3.5 max-w-[40ch] text-[0.9rem] leading-relaxed text-muted">{siteConfig.shortDescription}</p>
+            <SocialLinks className="mt-5" />
           </div>
           <nav aria-labelledby="footer-services">
             <h2 id="footer-services" className={headingClass}>
