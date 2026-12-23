@@ -30,7 +30,7 @@ export type SocialNetwork = 'facebook' | 'instagram' | 'x' | 'linkedin';
 export const socialLinks: readonly { network: SocialNetwork; label: string; href?: string }[] = [
   { network: 'facebook', label: 'Facebook', href: 'https://www.facebook.com/profile.php?id=61596924615839' },
   { network: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/nexusaisolution/' },
-  { network: 'x', label: 'X (Twitter)' },
+  { network: 'x', label: 'X (Twitter)', href: 'https://x.com/NexusAisolu' },
   { network: 'linkedin', label: 'LinkedIn' },
 ];
 
